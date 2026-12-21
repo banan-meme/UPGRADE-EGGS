@@ -10,3 +10,8 @@ local spawnPoint = workspace:WaitForChild('SpawnArea'):WaitForChild(config.Spawn
 assert(spawnPoint:IsA('SpawnLocation'), 'SpawnLocation required')
 spawnPoint.Neutral = true
 spawnPoint.Duration = 0
+
+-- Personal farms: automatic owner assignment, owner-only zone prompts,
+-- personal cannons and territory expansion. See FarmService.luau.
+local FarmService = require(script.Parent:WaitForChild('Services'):WaitForChild('FarmService'))
+FarmService.new(config):Init()
