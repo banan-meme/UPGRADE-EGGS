@@ -16,10 +16,11 @@ export function world(canvas:HTMLCanvasElement){
  function paint(size:number,draw:(ctx:CanvasRenderingContext2D)=>void){let c=document.createElement('canvas');c.width=c.height=size;draw(c.getContext('2d')!);let t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=2;return t}
  const shade=paint(64,c=>{let g=c.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'#47371399');g.addColorStop(1,'#47371300');c.fillStyle=g;c.fillRect(0,0,64,64)})
  island((p:Part)=>{
- if(p.type==='label'){labels.push(p);return}if(p.type==='spawn')return
+ if(p.type==='label'){labels.push(p);return}if(p.type==='spawn'||p.type==='anchor')return
+ if(p.type==='cylinder'){let len=p.w;p={...p,w:p.h,h:len,rz:Math.PI/2+p.rz}}
  if(p.name==='Cloud'){p.y=p.y*.5+6;p.h*=.99;p.w*=1.3}
  if(p.name==='Crown'||p.name==='Bush'||p.name==='Trunk'||p.name==='Pedestal'||p.name==='Post')contacts.push(p)
- put(p.type==='egg'?egg:p.type==='disk'?disk:p.type==='spot'||p.name==='Goods'||p.name==='Trim'?smooth:p.type==='ball'?ball:cube,p)
+ put(p.type==='egg'?egg:p.type==='disk'||p.type==='cylinder'?disk:p.type==='spot'||p.name==='Goods'||p.name==='Trim'?smooth:p.type==='ball'?ball:cube,p)
  })
  const dummy=new T.Object3D()
  for(let [geo,parts] of batches){let material=geo===egg?new T.MeshPhongMaterial({specular:0xfff5ae,shininess:24,emissive:0x994400}):new T.MeshLambertMaterial({flatShading:geo===ball});let mesh=new T.InstancedMesh(geo,material,parts.length);mesh.castShadow=mesh.receiveShadow=true

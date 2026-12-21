@@ -2,6 +2,11 @@ export function island(add){
 let seed=127;const r=()=> (seed=seed*16807%2147483647)/2147483647, pick=a=>a[Math.floor(r()*a.length)]
 let group='Island';const obj=(type,name,color,x,y,z,w,h,d,ry=0,rz=0,rx=0)=>add({group,type,name,color,x,y,z,w,h,d,ry,rz,rx})
 const box=(...a)=>obj('box',...a),ball=(n,c,x,y,z,w,h=w,d=w)=>obj('ball',n,c,x,y,z,w,h,d),disk=(n,c,x,y,z,w,h)=>obj('disk',n,c,x,y,z,w,h,w)
+// Cylinder whose length runs along the local X axis (Roblox cylinder axis);
+// `len` is the axis length, `diam` the cross-section. ry rotates it in plan.
+const cyl=(n,c,x,y,z,len,diam,ry=0)=>obj('cylinder',n,c,x,y,z,len,diam,diam,ry,0,0)
+// One identity colour per farm slot; keep in sync with IslandConfig.FarmColors.
+const FARM_COLORS=['#ff4757','#ff9f43','#fbc531','#2ed573','#1e90ff','#7d5fff','#ff6b9d','#00d2d3']
 const grass='#89dc39',wood='#995026',oak='#da843a',cream='#fff4d3',stone='#f6ca86',white='#fffbee',gold='#ffae0b',leaf=['#51bd26','#8bda21','#37b72d','#64cf1e']
 box('Sea','#22c6ef',0,-10,0,1500,2,1500)
 for(let [w,d,y,h,c] of [[182,288,-7,10,'#ae703d'],[186,292,-2,3,'#77ba23'],[188,294,-.5,1,grass]])box('Mainland',c,0,y,0,w,h,d)
@@ -23,9 +28,62 @@ for(let [j,z] of [45,94,-59,-108].entries()){
 let id=j*2+(s===1?2:1),x=s*46;group='Farms/Farm0'+id;box('Plot','#6ec535',x,.08,z,48,.16,40);box('BuildArea','#aae754',x,.17,z,44,.1,36)
 function fence(X,Z,turn=false){for(let y of [1.35,3.05])box('Rail','#e89242',X,y,Z,turn?.65:8,1,turn?8:.65)}
 function post(X,Z){box('Post',oak,X,2,Z,1.35,4,1.35);box('Cap','#ffbe62',X,4,Z,1.55,.45,1.55)}
-for(let k of [-1,1]){for(let i=-3;i<=3;i++){post(x+i*8,z+k*20);if(i<3)fence(x+i*8+4,z+k*20)}for(let i=-2;i<=2;i++){if(i!==0||k===s)fence(x+24*k,z+8*i,true);if(i<2)post(x+24*k,z+8*i+4)}}
+for(let k of [-1,1]){for(let i=-3;i<=3;i++){post(x+i*8,z+k*20);if(i<3)fence(x+i*8+4,z+k*20)}for(let i=-2;i<=2;i++){if(i!==0)fence(x+24*k,z+8*i,true);if(i<2)post(x+24*k,z+8*i+4)}}
 box('Signpost',wood,s*22,3,z-6,1,6,1);box('Board',wood,s*22,6,z-6,6,5,1,-s*.55);obj('label',String(id),white,s*21.6,6,z-5.38,4,3.6,.1,-s*.55)
-flowers(22*s-2,z+5);bush(24*s,z+16,4)
+// Personal farm dressing. Everything below is deterministic (no r() calls) so
+// the seeded nature scatter that follows keeps its original layout.
+const farmColor=FARM_COLORS[id-1]
+group=`Farms/Farm0${id}/Owner`
+box('OwnerStripe1',farmColor,x,.3,z-18,44,.16,.8);box('OwnerStripe2',farmColor,x,.3,z+18,44,.16,.8)
+box('OwnerStripe3',farmColor,x-22,.3,z,.8,.16,36);box('OwnerStripe4',farmColor,x+22,.3,z,.8,.16,36)
+for(let bx of [-22,22])for(let bz of [-18,18]){box('BeaconPost',wood,x+bx,2.2,z+bz,1,4.4,1);ball('BeaconLight',farmColor,x+bx,5,z+bz,1.6)}
+obj('anchor','OwnerSignAnchor',white,s*21.6,8.6,z-6,1,1,1)
+group=`Farms/Farm0${id}`;obj('spawn','FarmSpawn',white,x-s*20,.3,z,8,.2,8)
+// Six functional zones on a 3 x 2 grid inside BuildArea (44 x 36):
+// back row Animal | Egg | Storage, front row Defense | Cannon | Upgrade.
+const zonePad=(zoneId,color,lx,lz,modelName=zoneId+'Zone')=>{group=`Farms/Farm0${id}/Zones/${modelName}`;box(zoneId+'Pad',color,x+lx,.26,z+lz,13.5,.14,15.5);return[x+lx,z+lz]}
+let[ax,az]=zonePad('Animal','#5fb53a',-14.5,-9.5)
+box('Trough',wood,ax-3,.75,az+4,5,.9,1.6);box('TroughHay','#ffd94d',ax-3,1.3,az+4,4.4,.3,1.2)
+cyl('HayBale','#ffd94d',ax+3.8,1.6,az-3.5,3,2.2,Math.PI/2)
+box('PenRail','#e89242',ax,1.25,az-7.4,13.5,.9,.55);box('PenRail','#e89242',ax-6.6,1.25,az,.55,.9,15);box('PenRail','#e89242',ax+6.6,1.25,az,.55,.9,15)
+ball('SheepBody','#fff6e8',ax-3,1.35,az-1,3,2,2.2);ball('SheepHead','#5b4a3f',ax-3,1.6,az+1.35,1.25)
+ball('SheepBody','#f3e5cf',ax+3,1.35,az+2.6,3,2,2.2);ball('SheepHead','#5b4a3f',ax+3,1.6,az+4.85,1.25)
+let[ex,ez]=zonePad('Egg','#ffe29a',0,-9.5)
+for(let n=0;n<3;n++){let nx=ex-4+n*4;disk('Nest','#e8b64c',nx,.48,ez-1,3.4,.7);ball('NestEgg'+(n+1),n===1?'#ffd9ec':white,nx,1.25,ez-1,1.15,1.45,1.15)}
+box('EggCrate','#c98a4b',ex,.8,ez+5,5,1,2.4)
+let[stx,stz]=zonePad('Storage','#d9a066',14.5,-9.5)
+box('Crate','#b57a3e',stx-3.5,1.35,stz-3,2.4,2,2.4,.3);box('Crate','#caa05a',stx-3.2,3.3,stz-3,2,1.8,2,-.2)
+box('Crate','#b57a3e',stx+3.4,1.35,stz+3.5,2.4,2,2.4,-.15);box('Crate','#8a5a33',stx+1,1.15,stz-4.5,3,1.6,2,.45)
+box('ShelfPost',wood,stx+3.2,1.4,stz-5.2,.8,2.8,.8);box('ShelfPost',wood,stx+5.6,1.4,stz-5.2,.8,2.8,.8)
+box('Shelf',wood,stx+4.4,2.2,stz-5.2,3.4,.5,1.6);ball('ShelfBall','#ff6858',stx+4.4,3.1,stz-5.2,1.2)
+let[dx,dz]=zonePad('Defense','#9db4c8',-14.5,9.5)
+for(let p=0;p<3;p++){let px=dx-4.4+p*4.4;box('DefensePost','#7d8ea3',px,2,dz-3,1.3,4,1.3);ball('DefenseLamp','#ffd94d',px,4.45,dz-3,1.5)}
+for(let p=0;p<3;p++)box('ShieldPanel'+(p+1),'#9fd8ff',dx-4.4+p*4.4,2.1,dz+7.2,4.1,3.6,.45)
+box('DefenseCrate',wood,dx+4.2,1,dz+4,2.2,2,2.2,.4)
+let[cx,cz]=zonePad('Cannon','#8a8f98',0,9.5,'PersonalCannonZone')
+box('CannonBase','#6f7680',cx,.95,cz,6.5,1.25,5);box('CannonMount','#59616c',cx,1.95,cz,3.2,1.1,3.2)
+cyl('CannonBarrel','#3c424c',cx-s*.6,2.75,cz,7,1.7)
+ball('CannonBreech','#22262e',cx+s*3.2,2.75,cz,2)
+cyl('CannonWheel','#6b4a2f',cx-s*1.2,1.7,cz-2.7,.8,2.6,Math.PI/2);cyl('CannonWheel','#6b4a2f',cx-s*1.2,1.7,cz+2.7,.8,2.6,Math.PI/2)
+ball('Cannonball','#22262e',cx+s*3.4,.85,cz-3.4,1.3);ball('Cannonball','#22262e',cx+s*3.4,.85,cz-1.6,1.3);ball('Cannonball','#22262e',cx+s*3.4,2,cz-2.5,1.3)
+obj('anchor','MuzzleAnchor',white,cx-s*4.4,2.75,cz,1,1,1,s*Math.PI/2)
+let[ux,uz]=zonePad('Upgrade','#ffb84d',14.5,9.5)
+box('WorkbenchTop',wood,ux-2,1.7,uz-3,6,.7,3);box('WorkbenchLeg',wood,ux-4.4,.85,uz-3,.8,1.7,2.6);box('WorkbenchLeg',wood,ux+.4,.85,uz-3,.8,1.7,2.6)
+box('Anvil','#59616c',ux-2,2.45,uz-3,2,.8,1.2)
+for(let step=0;step<3;step++){let sh=step+1;box('UpgradeStep','#e89242',ux-4+step*1.6,.33+sh/2,uz+4.5,1.4,sh,3)}
+box('UpgradeFlagPost',wood,ux+5.4,2.2,uz+4,.7,4.4,.7);box('UpgradeFlag','#ff8a3d',ux+5.4,4.6,uz+4,2.2,1.4,.3)
+// Expansion annexes on the outer side only: three 6-stud strips beyond the
+// plot fence (outer edge 24 -> 30 -> 36 -> 42). The middle outer fence
+// segment above is replaced by ExpansionBarrier1, removed on tier 1.
+group=`Farms/Farm0${id}/Expansion`
+for(let t=1;t<=3;t++){box('ExpansionPad'+t,'#a8b07a',x+s*(27+(t-1)*6),.12,z,6,.14,40)
+box('ExpansionPost',oak,x+s*(24+t*6),1.4,z-19,.9,2.8,.9);box('ExpansionPost',oak,x+s*(24+t*6),1.4,z+19,.9,2.8,.9)}
+box('ExpansionBarrier1','#e5484d',x+s*24,1.35,z,.65,1,8);box('ExpansionBarrier1','#f6f0e6',x+s*24,2.2,z,.7,.7,8);box('ExpansionBarrier1','#e5484d',x+s*24,3.05,z,.65,1,8)
+box('ExpansionBarrier2','#e5484d',x+s*30,2,z,.7,4,40)
+box('ExpansionBarrier3','#e5484d',x+s*36,2,z,.7,4,40)
+for(let sz of [-1,1]){box('ExpansionRail','#e89242',x+s*33,1.35,z+sz*20,18,1,.6);box('ExpansionRail','#e89242',x+s*33,3.05,z+sz*20,18,1,.6)}
+box('ExpansionFence','#e89242',x+s*42,1.35,z,.65,1,40);box('ExpansionFence','#e89242',x+s*42,3.05,z,.65,1,40)
+group=`Farms/Farm0${id}`;flowers(22*s-2,z+5);bush(24*s,z+16,4)
 }
 group='Marketplace/'+(s<0?'Market':'Shop');let x=s*40,z=-8,c=s<0?'#ff4039':'#139bff',dark=s<0?'#c72b24':'#1261c7';box('Apron',stone,x,.15,z+5,33,.3,30);box('Floor',oak,x,.55,z,29,1,17);box('Wall',wood,x,7,z-7,27,14,1)
 for(let i of [-1,1]){box('Panel',oak,x+i*13,7,z,1,13,15);for(let k of [-1,1])box('Beam',wood,x+i*13,7,z+k*7,1.5,15,1.5)}
